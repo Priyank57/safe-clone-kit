@@ -18,7 +18,7 @@ It works out on its own that a site is a copy, and on a copy it:
 
 * **Stops email.** Mail is dropped and logged, or redirected to one test inbox. Mail to domains you allow (your own team) is delivered with a [CLONE] subject prefix. A PHPMailer backstop catches mail that skips the normal filters.
 * **Pauses scheduled jobs.** WP-Cron runs nothing and the Action Scheduler queue (used by WooCommerce and many other plugins) is stopped. Nothing is deleted, so jobs resume if the site goes live.
-* **Blocks outbound calls.** Requests through the WordPress HTTP API to hosts that are not on your allow list are refused. Requests back to the live site are always refused.
+* **Blocks outbound calls.** Requests through the WordPress HTTP API to hosts that are not on your allow list are refused. Requests back to the live site are always refused. Redirects follow the same rules.
 * **Switches off online payments.** Only offline WooCommerce gateways (bank transfer, cheque, cash on delivery) are offered at checkout, unless you allow others. WooCommerce Subscriptions is told it is on a duplicate site.
 * **Stops WooCommerce webhooks.**
 * **Keeps search engines out** with a noindex tag and X-Robots-Tag header.
@@ -26,8 +26,8 @@ It works out on its own that a site is a copy, and on a copy it:
 
 It also gives you tools to clean the copy:
 
-* **Anonymiser.** Replaces personal data with obviously fake values: user accounts, user meta, comments, WooCommerce orders (HPOS and post storage), addresses, order notes, the analytics customer table, shop sessions and download logs. Add your own user meta keys, order meta keys and table columns. Keep chosen users real, together with their orders, so you can reproduce one customer's problem. Administrators are kept by default.
-* **Secrets scanner.** Finds options that look like API keys, tokens or passwords, and blanks only those entries, leaving the rest of each plugin's settings alone.
+* **Anonymiser.** Replaces personal data with obviously fake values: user accounts, user meta, comments, WooCommerce orders (HPOS and post storage), addresses, order notes, refund reasons, the analytics customer table, shop sessions, download permissions and download logs. It also empties this plugin's own mail log. Add your own user meta keys, order meta keys and table columns. Keep chosen users real, together with their orders, so you can reproduce one customer's problem. Administrators are kept by default.
+* **Secrets scanner.** Finds options that look like API keys, tokens or passwords, plus WooCommerce saved payment tokens and webhook secrets. It blanks only those entries, leaving the rest of each plugin's settings alone. Saved cards stay listed on the copy but can no longer be charged from it.
 * **WP-CLI commands** for scripted refreshes.
 
 = How copies are detected =
@@ -43,6 +43,8 @@ Install the optional must-use loader (one click on the Status tab) and the guard
 * Webhook subscriptions configured on the other service's side.
 
 The Status tab lists these so you can check them.
+
+The anonymiser does not read free text, so personal details typed into comments or reviews stay. Data stored by other plugins needs your own rules.
 
 = Privacy =
 
