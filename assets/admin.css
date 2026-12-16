@@ -1,0 +1,55 @@
+.safe-clone-kit .nav-tab-wrapper {
+	margin-bottom: 16px;
+}
+
+.safe-clone-kit-mode {
+	border-left: 6px solid #00a32a;
+	background: #fff;
+	padding: 8px 16px;
+	margin: 16px 0;
+	max-width: 900px;
+}
+
+.safe-clone-kit-mode.is-clone {
+	border-left-color: #b32d2e;
+}
+
+.safe-clone-kit-mode-title {
+	font-size: 16px;
+	font-weight: 600;
+}
+
+.safe-clone-kit-pill {
+	display: inline-block;
+	padding: 2px 10px;
+	border-radius: 10px;
+	font-size: 12px;
+	font-weight: 600;
+}
+
+.safe-clone-kit-pill.is-on {
+	background: #fcf0f1;
+	color: #8a2424;
+}
+
+.safe-clone-kit-pill.is-off {
+	background: #f0f0f1;
+	color: #50575e;
+}
+
+.safe-clone-kit .widefat {
+	max-width: 1100px;
+}
+
+.safe-clone-kit-actions form {
+	background: #fff;
+	border: 1px solid #c3c4c7;
+	padding: 4px 16px 16px;
+	margin-bottom: 12px;
+	max-width: 900px;
+}
+
+.safe-clone-kit-report {
+	max-width: 500px;
+	margin-bottom: 8px;
+}
