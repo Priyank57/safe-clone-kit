@@ -1,0 +1,25 @@
+name: Update readme and assets on WordPress.org
+
+# Lets you change readme.txt (for example "Tested up to") or the banners,
+# icons and screenshots in .wordpress-org without releasing a new version.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'readme.txt'
+      - '.wordpress-org/**'
+
+permissions:
+  contents: read
+
+jobs:
+  assets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: 10up/action-wordpress-plugin-asset-update@stable
+        env:
+          SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+          SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
+          SLUG: safe-clone-kit
+          IGNORE_OTHER_FILES: true

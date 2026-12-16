@@ -1,0 +1,52 @@
+name: Deploy to WordPress.org
+
+# Publishing a GitHub release (tag such as 1.0.1) ships that version to
+# WordPress.org and attaches the installable zip to the release.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check the version numbers match the tag
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          set -euo pipefail
+          VERSION="${TAG#v}"
+          HEADER=$(grep -m1 -E '^\s*\*\s*Version:' safe-clone-kit.php | awk '{print $NF}')
+          CONSTANT=$(grep -m1 "SAFE_CLONE_KIT_VERSION'," safe-clone-kit.php | sed -E "s/.*'([0-9][^']*)'.*/\1/")
+          STABLE=$(grep -m1 -E '^Stable tag:' readme.txt | awk '{print $NF}')
+          echo "tag=$VERSION header=$HEADER constant=$CONSTANT stable=$STABLE"
+          if [ "$VERSION" != "$HEADER" ] || [ "$VERSION" != "$CONSTANT" ] || [ "$VERSION" != "$STABLE" ]; then
+            echo "::error::Release tag, plugin header Version, SAFE_CLONE_KIT_VERSION and readme Stable tag must all match."
+            exit 1
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+
+      - name: Deploy to WordPress.org
+        id: deploy
+        uses: 10up/action-wordpress-plugin-deploy@stable
+        with:
+          generate-zip: true
+        env:
+          SVN_USERNAME: ${{ secrets.SVN_USERNAME }}
+          SVN_PASSWORD: ${{ secrets.SVN_PASSWORD }}
+          SLUG: safe-clone-kit
+          VERSION: ${{ env.VERSION }}
+
+      - name: Attach the zip to the GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.event.release.tag_name }}
+          ZIP_PATH: ${{ steps.deploy.outputs.zip-path }}
+        run: gh release upload "$TAG" "$ZIP_PATH" --clobber
