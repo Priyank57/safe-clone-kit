@@ -418,7 +418,7 @@ class Admin {
 	 * Secrets tab.
 	 */
 	private function render_secrets() {
-		echo '<p>' . esc_html__( 'Options that look like they hold API keys, tokens or passwords. Values are not shown. Clearing blanks only the matching entries and leaves other settings alone.', 'safe-clone-kit' ) . '</p>';
+		echo '<p>' . esc_html__( 'Options and WooCommerce tables that look like they hold API keys, tokens or passwords. Values are not shown. Clearing blanks only the matching entries and leaves other settings alone.', 'safe-clone-kit' ) . '</p>';
 		$found = Secrets::scan();
 		if ( empty( $found ) ) {
 			echo '<p>' . esc_html__( 'Nothing found.', 'safe-clone-kit' ) . '</p>';
@@ -426,14 +426,14 @@ class Admin {
 		}
 		$clone = Environment::is_clone();
 		$this->form_open( 'clear_secrets' );
-		echo '<table class="widefat striped"><thead><tr><td class="check-column"></td><th>' . esc_html__( 'Option', 'safe-clone-kit' ) . '</th><th>' . esc_html__( 'Matching entries', 'safe-clone-kit' ) . '</th></tr></thead><tbody>';
+		echo '<table class="widefat striped"><thead><tr><td class="check-column"></td><th>' . esc_html__( 'Location', 'safe-clone-kit' ) . '</th><th>' . esc_html__( 'Matching entries', 'safe-clone-kit' ) . '</th></tr></thead><tbody>';
 		foreach ( $found as $item ) {
 			echo '<tr><th scope="row" class="check-column"><input type="checkbox" name="options[]" value="' . esc_attr( $item['name'] ) . '"' . disabled( ! $clone, true, false ) . '></th>';
 			echo '<td><code>' . esc_html( $item['name'] ) . '</code></td><td>' . esc_html( implode( ', ', array_slice( $item['paths'], 0, 8 ) ) ) . ( count( $item['paths'] ) > 8 ? ' ...' : '' ) . '</td></tr>';
 		}
 		echo '</tbody></table>';
 		if ( $clone ) {
-			submit_button( __( 'Clear secrets in selected options', 'safe-clone-kit' ), 'delete' );
+			submit_button( __( 'Clear selected secrets', 'safe-clone-kit' ), 'delete' );
 		} else {
 			echo '<p>' . esc_html__( 'Secrets can only be cleared in clone mode.', 'safe-clone-kit' ) . '</p>';
 		}
@@ -573,8 +573,8 @@ class Admin {
 		if ( is_wp_error( $result ) ) {
 			$this->done( 'secrets', 'error', $result->get_error_message() );
 		}
-		/* translators: %d: number of options. */
-		$this->done( 'secrets', 'secrets', sprintf( _n( '%d option changed.', '%d options changed.', $result, 'safe-clone-kit' ), $result ) );
+		/* translators: %d: number of options and tables. */
+		$this->done( 'secrets', 'secrets', sprintf( _n( '%d item changed.', '%d items changed.', $result, 'safe-clone-kit' ), $result ) );
 	}
 
 	/**

@@ -127,8 +127,10 @@ class Anonymizer {
 		$this->legacy_orders();
 		$this->customer_lookup();
 		$this->sessions();
+		$this->download_permissions();
 		$this->download_log();
 		$this->custom_rules();
+		$this->mail_log();
 
 		wp_cache_flush();
 
@@ -383,6 +385,48 @@ class Anonymizer {
 	}
 
 	/**
+	 * Order meta keys to anonymise, shared by HPOS and post storage.
+	 *
+	 * HPOS keeps order addresses in their own table, but it still writes the
+	 * searchable address indexes and refund reasons to its meta table.
+	 *
+	 * @return array<string,string> Meta key => field type.
+	 */
+	private function ordermeta_rules() {
+		$map = array(
+			'_billing_first_name'     => 'first_name',
+			'_billing_last_name'      => 'last_name',
+			'_billing_company'        => 'blank',
+			'_billing_address_1'      => 'address',
+			'_billing_address_2'      => 'blank',
+			'_billing_city'           => 'city',
+			'_billing_postcode'       => 'postcode',
+			'_billing_email'          => 'email',
+			'_billing_phone'          => 'phone',
+			'_billing_address_index'  => 'blank',
+			'_shipping_first_name'    => 'first_name',
+			'_shipping_last_name'     => 'last_name',
+			'_shipping_company'       => 'blank',
+			'_shipping_address_1'     => 'address',
+			'_shipping_address_2'     => 'blank',
+			'_shipping_city'          => 'city',
+			'_shipping_postcode'      => 'postcode',
+			'_shipping_phone'         => 'phone',
+			'_shipping_address_index' => 'blank',
+			'_customer_ip_address'    => 'ip',
+			'_customer_user_agent'    => 'blank',
+			'_refund_reason'          => 'redact',
+		);
+
+		/**
+		 * Filter the order meta keys to anonymise, as meta_key => field type.
+		 *
+		 * @param array $map Map.
+		 */
+		return (array) apply_filters( 'safe_clone_kit_ordermeta_rules', array_merge( $map, (array) Settings::get( 'extra_ordermeta' ) ) );
+	}
+
+	/**
 	 * WooCommerce HPOS tables.
 	 */
 	private function hpos_orders() {
@@ -417,9 +461,8 @@ class Anonymizer {
 		}
 
 		$meta = $this->db->prefix . 'wc_orders_meta';
-		$map  = (array) Settings::get( 'extra_ordermeta' );
-		if ( $map && Settings::table_exists( $meta ) ) {
-			foreach ( $this->group_by_type( $map ) as $type => $keys ) {
+		if ( Settings::table_exists( $meta ) ) {
+			foreach ( $this->group_by_type( $this->ordermeta_rules() ) as $type => $keys ) {
 				$sql = 'UPDATE %i SET meta_value = ' . $this->expr( $type, 'order_id', 'order', 'meta_value' ) . '
 					WHERE meta_key IN (' . $this->str_placeholders( $keys ) . ")
 					AND order_id NOT IN ({$not_in})";
@@ -432,37 +475,7 @@ class Anonymizer {
 	 * WooCommerce orders stored as posts (legacy storage, or sync copies).
 	 */
 	private function legacy_orders() {
-		$map = array(
-			'_billing_first_name'     => 'first_name',
-			'_billing_last_name'      => 'last_name',
-			'_billing_company'        => 'blank',
-			'_billing_address_1'      => 'address',
-			'_billing_address_2'      => 'blank',
-			'_billing_city'           => 'city',
-			'_billing_postcode'       => 'postcode',
-			'_billing_email'          => 'email',
-			'_billing_phone'          => 'phone',
-			'_billing_address_index'  => 'blank',
-			'_shipping_first_name'    => 'first_name',
-			'_shipping_last_name'     => 'last_name',
-			'_shipping_company'       => 'blank',
-			'_shipping_address_1'     => 'address',
-			'_shipping_address_2'     => 'blank',
-			'_shipping_city'          => 'city',
-			'_shipping_postcode'      => 'postcode',
-			'_shipping_phone'         => 'phone',
-			'_shipping_address_index' => 'blank',
-			'_customer_ip_address'    => 'ip',
-			'_customer_user_agent'    => 'blank',
-		);
-
-		/**
-		 * Filter the order meta keys to anonymise, as meta_key => field type.
-		 *
-		 * @param array $map Map.
-		 */
-		$map = (array) apply_filters( 'safe_clone_kit_ordermeta_rules', array_merge( $map, (array) Settings::get( 'extra_ordermeta' ) ) );
-
+		$map    = $this->ordermeta_rules();
 		$types  = array( 'shop_order', 'shop_order_refund', 'shop_subscription', 'shop_order_placehold' );
 		$not_in = $this->int_placeholders( $this->kept_orders );
 
@@ -510,6 +523,30 @@ class Anonymizer {
 		$keys = array_map( 'strval', $this->keep );
 		$sql  = 'DELETE FROM %i WHERE session_key NOT IN (' . $this->str_placeholders( $keys ) . ')';
 		$this->record( 'shop sessions', $this->db->query( $this->db->prepare( $sql, array_merge( array( $table ), $keys ) ) ) );
+	}
+
+	/**
+	 * WooCommerce download permissions hold the buyer's email. The fake value
+	 * matches the one given to the order's billing email.
+	 */
+	private function download_permissions() {
+		$table = $this->db->prefix . 'woocommerce_downloadable_product_permissions';
+		if ( ! Settings::table_exists( $table ) ) {
+			return;
+		}
+		$sql = 'UPDATE %i SET user_email = ' . $this->expr( 'email', 'order_id', 'order', 'user_email' ) . '
+			WHERE order_id NOT IN (' . $this->int_placeholders( $this->kept_orders ) . ')
+			AND (user_id IS NULL OR user_id NOT IN (' . $this->int_placeholders( $this->keep ) . '))';
+		$this->record( 'download permissions', $this->db->query( $this->db->prepare( $sql, array_merge( array( $table ), $this->kept_orders, $this->keep ) ) ) );
+	}
+
+	/**
+	 * This plugin's own mail log holds real recipients and subjects.
+	 */
+	private function mail_log() {
+		$log = get_option( Logger::MAIL_OPTION, array() );
+		delete_option( Logger::MAIL_OPTION );
+		$this->record( 'mail log', is_array( $log ) ? count( $log ) : 0 );
 	}
 
 	/**

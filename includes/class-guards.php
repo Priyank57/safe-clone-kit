@@ -46,6 +46,7 @@ class Guards {
 		// Outbound HTTP through the WordPress HTTP API.
 		if ( 'block' === Settings::get( 'http_mode' ) ) {
 			add_filter( 'pre_http_request', array( $this, 'filter_http' ), PHP_INT_MIN, 3 );
+			add_action( 'requests-requests.before_redirect', array( $this, 'check_redirect' ), PHP_INT_MIN );
 		}
 
 		// WooCommerce.
@@ -53,6 +54,7 @@ class Guards {
 		add_filter( 'woocommerce_webhook_should_deliver', '__return_false', PHP_INT_MAX );
 		add_filter( 'woocommerce_subscriptions_is_duplicate_site', '__return_true', PHP_INT_MAX );
 		add_action( 'woocommerce_before_checkout_form', array( $this, 'checkout_notice' ), 5 );
+		add_filter( 'render_block_woocommerce/checkout', array( $this, 'block_checkout_notice' ) );
 
 		// Search engines.
 		add_filter( 'wp_robots', 'wp_robots_no_robots' );
@@ -316,25 +318,51 @@ class Guards {
 		if ( false !== $pre ) {
 			return $pre;
 		}
+		$reason = $this->block_reason( $url );
+		return '' === $reason ? $pre : new \WP_Error( 'safe_clone_kit_blocked', $reason );
+	}
+
+	/**
+	 * Apply the same rules to redirects, which WordPress follows without
+	 * running pre_http_request again. WP_Http turns the exception into a
+	 * WP_Error for the caller.
+	 *
+	 * @param string $location Absolute URL of the next request.
+	 * @throws \WpOrg\Requests\Exception When the target is not allowed.
+	 */
+	public function check_redirect( $location ) {
+		$reason = $this->block_reason( $location );
+		if ( '' !== $reason ) {
+			throw new \WpOrg\Requests\Exception( esc_html( $reason ), 'safe_clone_kit_blocked' );
+		}
+	}
+
+	/**
+	 * Why a URL may not be requested from this copy. Blocked hosts are logged.
+	 *
+	 * @param string $url URL.
+	 * @return string Reason, or an empty string when the request is allowed.
+	 */
+	private function block_reason( $url ) {
 		$host = wp_parse_url( (string) $url, PHP_URL_HOST );
 		if ( ! is_string( $host ) || '' === $host ) {
-			return $pre;
+			return '';
 		}
 		$host = strtolower( trim( $host, '[]' ) );
 
 		if ( Environment::is_origin_host( $host ) ) {
 			Logger::http( $host );
 			/* translators: %s: host name. */
-			return new \WP_Error( 'safe_clone_kit_blocked', sprintf( __( 'Safe Clone Kit blocked a request from this copy to the live site (%s).', 'safe-clone-kit' ), $host ) );
+			return sprintf( __( 'Safe Clone Kit blocked a request from this copy to the live site (%s).', 'safe-clone-kit' ), $host );
 		}
 
 		if ( $this->host_allowed( $host ) ) {
-			return $pre;
+			return '';
 		}
 
 		Logger::http( $host );
 		/* translators: %s: host name. */
-		return new \WP_Error( 'safe_clone_kit_blocked', sprintf( __( 'Safe Clone Kit blocked an outbound request to %s because this site is a copy.', 'safe-clone-kit' ), $host ) );
+		return sprintf( __( 'Safe Clone Kit blocked an outbound request to %s because this site is a copy.', 'safe-clone-kit' ), $host );
 	}
 
 	/**
@@ -392,12 +420,35 @@ class Guards {
 	}
 
 	/**
-	 * Checkout notice.
+	 * Checkout notice for the shortcode checkout.
 	 */
 	public function checkout_notice() {
 		if ( function_exists( 'wc_print_notice' ) ) {
-			wc_print_notice( esc_html__( 'This is a copy of the live site. Online payments are switched off here, so test with an offline payment method.', 'safe-clone-kit' ), 'notice' );
+			wc_print_notice( $this->checkout_message(), 'notice' );
 		}
+	}
+
+	/**
+	 * Checkout notice for the block checkout, which does not run the
+	 * shortcode checkout's hooks.
+	 *
+	 * @param string $content Block HTML.
+	 * @return string
+	 */
+	public function block_checkout_notice( $content ) {
+		if ( ! function_exists( 'wc_print_notice' ) ) {
+			return $content;
+		}
+		return wc_print_notice( $this->checkout_message(), 'notice', array(), true ) . $content;
+	}
+
+	/**
+	 * Checkout notice text.
+	 *
+	 * @return string
+	 */
+	private function checkout_message() {
+		return esc_html__( 'This is a copy of the live site. Online payments are switched off here, so test with an offline payment method.', 'safe-clone-kit' );
 	}
 
 	/*

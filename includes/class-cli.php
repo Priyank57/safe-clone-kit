@@ -116,7 +116,7 @@ class CLI {
 	}
 
 	/**
-	 * List options that look like they hold secrets, and optionally clear them.
+	 * List options and WooCommerce tables that look like they hold secrets, and optionally clear them.
 	 *
 	 * ## OPTIONS
 	 *
@@ -140,11 +140,11 @@ class CLI {
 		$items = array();
 		foreach ( $found as $item ) {
 			$items[] = array(
-				'option'  => $item['name'],
-				'entries' => implode( ', ', array_slice( $item['paths'], 0, 6 ) ),
+				'location' => $item['name'],
+				'entries'  => implode( ', ', array_slice( $item['paths'], 0, 6 ) ),
 			);
 		}
-		\WP_CLI\Utils\format_items( 'table', $items, array( 'option', 'entries' ) );
+		\WP_CLI\Utils\format_items( 'table', $items, array( 'location', 'entries' ) );
 
 		if ( empty( $assoc_args['clear'] ) ) {
 			return;
@@ -154,7 +154,7 @@ class CLI {
 		if ( is_wp_error( $result ) ) {
 			\WP_CLI::error( $result->get_error_message() );
 		}
-		\WP_CLI::success( $result . ' option(s) changed.' );
+		\WP_CLI::success( $result . ' item(s) changed.' );
 	}
 
 	/**
