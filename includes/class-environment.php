@@ -158,7 +158,7 @@ class Environment {
 			return false;
 		}
 		$host = self::normalize_host( $host );
-		if ( $host === self::current_host() ) {
+		if ( self::current_host() === $host ) {
 			return false;
 		}
 		return hash_equals( (string) $origin['host'], self::fingerprint( $host ) );

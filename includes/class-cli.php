@@ -27,11 +27,8 @@ class CLI {
 	 * ## EXAMPLES
 	 *
 	 *     wp safe-clone status
-	 *
-	 * @param array $args       Positional args.
-	 * @param array $assoc_args Named args.
 	 */
-	public function status( $args, $assoc_args ) {
+	public function status() {
 		$status = Environment::status();
 		\WP_CLI::log( 'Clone mode:     ' . ( $status['clone'] ? 'ON' : 'off' ) );
 		\WP_CLI::log( 'Reason:         ' . Environment::reason_label( $status['reason'] ) );
@@ -112,11 +109,8 @@ class CLI {
 	 * Mark the current address as a copy, turning clone mode on.
 	 *
 	 * @subcommand mark-copy
-	 *
-	 * @param array $args       Positional args.
-	 * @param array $assoc_args Named args.
 	 */
-	public function mark_copy( $args, $assoc_args ) {
+	public function mark_copy() {
 		Environment::mark_copy();
 		\WP_CLI::success( 'Marked as a copy. Clone mode is on for ' . home_url() . '.' );
 	}
@@ -167,11 +161,8 @@ class CLI {
 	 * Show the email log.
 	 *
 	 * @subcommand mail-log
-	 *
-	 * @param array $args       Positional args.
-	 * @param array $assoc_args Named args.
 	 */
-	public function mail_log( $args, $assoc_args ) {
+	public function mail_log() {
 		$log   = (array) get_option( Logger::MAIL_OPTION, array() );
 		$items = array();
 		foreach ( $log as $entry ) {
@@ -189,11 +180,8 @@ class CLI {
 	 * Install the must-use loader so guards run even if the plugin is deactivated.
 	 *
 	 * @subcommand install-mu
-	 *
-	 * @param array $args       Positional args.
-	 * @param array $assoc_args Named args.
 	 */
-	public function install_mu( $args, $assoc_args ) {
+	public function install_mu() {
 		$result = MU_Loader::install();
 		if ( is_wp_error( $result ) ) {
 			\WP_CLI::error( $result->get_error_message() );

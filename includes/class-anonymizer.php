@@ -143,9 +143,9 @@ class Anonymizer {
 		return $this->report;
 	}
 
-	/* ------------------------------------------------------------------ */
-	/* Helpers                                                             */
-	/* ------------------------------------------------------------------ */
+	/*
+	 * ---- Helpers ----
+	 */
 
 	/**
 	 * Placeholders for a list of integers.
@@ -287,9 +287,9 @@ class Anonymizer {
 		return array_values( array_unique( array_merge( $ids, $found ) ) );
 	}
 
-	/* ------------------------------------------------------------------ */
-	/* Steps                                                               */
-	/* ------------------------------------------------------------------ */
+	/*
+	 * ---- Steps ----
+	 */
 
 	/**
 	 * Users: email, login, names, URL, password and reset keys.
@@ -467,7 +467,7 @@ class Anonymizer {
 		$not_in = $this->int_placeholders( $this->kept_orders );
 
 		foreach ( $this->group_by_type( $map ) as $type => $keys ) {
-			$sql = 'UPDATE %i AS pm INNER JOIN %i AS p ON p.ID = pm.post_id
+			$sql  = 'UPDATE %i AS pm INNER JOIN %i AS p ON p.ID = pm.post_id
 				SET pm.meta_value = ' . $this->expr( $type, 'pm.post_id', 'order', 'pm.meta_value' ) . '
 				WHERE p.post_type IN (' . $this->str_placeholders( $types ) . ')
 				AND pm.meta_key IN (' . $this->str_placeholders( $keys ) . ")

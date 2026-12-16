@@ -83,9 +83,9 @@ class Guards {
 		return array();
 	}
 
-	/* ------------------------------------------------------------------ */
-	/* Mail                                                                */
-	/* ------------------------------------------------------------------ */
+	/*
+	 * ---- Mail ----
+	 */
 
 	/**
 	 * Decide what happens to a message and rewrite it when redirecting.
@@ -251,7 +251,7 @@ class Guards {
 			return true;
 		}
 		$redirect = strtolower( (string) Settings::get( 'mail_redirect_to' ) );
-		return 'redirect' === Settings::get( 'mail_mode' ) && '' !== $redirect && $redirect === strtolower( $email );
+		return 'redirect' === Settings::get( 'mail_mode' ) && '' !== $redirect && strtolower( $email ) === $redirect;
 	}
 
 	/**
@@ -284,9 +284,9 @@ class Guards {
 		return 0 === strpos( $subject, '[CLONE]' ) ? $subject : '[CLONE] ' . $subject;
 	}
 
-	/* ------------------------------------------------------------------ */
-	/* Action Scheduler                                                    */
-	/* ------------------------------------------------------------------ */
+	/*
+	 * ---- Action Scheduler ----
+	 */
 
 	/**
 	 * Remove the default Action Scheduler queue runner.
@@ -300,9 +300,9 @@ class Guards {
 		}
 	}
 
-	/* ------------------------------------------------------------------ */
-	/* Outbound HTTP                                                       */
-	/* ------------------------------------------------------------------ */
+	/*
+	 * ---- Outbound HTTP ----
+	 */
 
 	/**
 	 * Block requests to hosts that are not allowed.
@@ -368,9 +368,9 @@ class Guards {
 		return false;
 	}
 
-	/* ------------------------------------------------------------------ */
-	/* WooCommerce                                                         */
-	/* ------------------------------------------------------------------ */
+	/*
+	 * ---- WooCommerce ----
+	 */
 
 	/**
 	 * Keep only offline or explicitly allowed gateways at checkout.
@@ -400,9 +400,9 @@ class Guards {
 		}
 	}
 
-	/* ------------------------------------------------------------------ */
-	/* Search engines and badge                                            */
-	/* ------------------------------------------------------------------ */
+	/*
+	 * ---- Search engines and badge ----
+	 */
 
 	/**
 	 * Send an X-Robots-Tag header.

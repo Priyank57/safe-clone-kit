@@ -90,7 +90,16 @@ class Admin {
 	 * @return string
 	 */
 	private function url( $tab = 'status', array $args = array() ) {
-		return add_query_arg( array_merge( array( 'page' => self::SLUG, 'tab' => $tab ), $args ), admin_url( 'tools.php' ) );
+		return add_query_arg(
+			array_merge(
+				array(
+					'page' => self::SLUG,
+					'tab'  => $tab,
+				),
+				$args
+			),
+			admin_url( 'tools.php' )
+		);
 	}
 
 	/**
@@ -123,9 +132,9 @@ class Admin {
 		}
 	}
 
-	/* ------------------------------------------------------------------ */
-	/* Rendering                                                           */
-	/* ------------------------------------------------------------------ */
+	/*
+	 * ---- Rendering ----
+	 */
 
 	/**
 	 * Render the page.
@@ -179,15 +188,15 @@ class Admin {
 		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 
 		$messages = array(
-			'marked_live'    => array( 'success', __( 'This address is now recorded as the live site.', 'safe-clone-kit' ) ),
-			'marked_copy'    => array( 'success', __( 'This address is now marked as a copy. Clone mode is on.', 'safe-clone-kit' ) ),
-			'anonymized'     => array( 'success', __( 'Anonymising finished.', 'safe-clone-kit' ) ),
-			'logs_cleared'   => array( 'success', __( 'Logs cleared.', 'safe-clone-kit' ) ),
-			'secrets'        => array( 'success', __( 'Secrets cleared.', 'safe-clone-kit' ) ),
-			'mu_installed'   => array( 'success', __( 'Must-use loader installed.', 'safe-clone-kit' ) ),
-			'mu_removed'     => array( 'success', __( 'Must-use loader removed.', 'safe-clone-kit' ) ),
-			'need_confirm'   => array( 'error', __( 'Nothing was changed: please confirm first.', 'safe-clone-kit' ) ),
-			'error'          => array( 'error', __( 'Something went wrong.', 'safe-clone-kit' ) ),
+			'marked_live'  => array( 'success', __( 'This address is now recorded as the live site.', 'safe-clone-kit' ) ),
+			'marked_copy'  => array( 'success', __( 'This address is now marked as a copy. Clone mode is on.', 'safe-clone-kit' ) ),
+			'anonymized'   => array( 'success', __( 'Anonymising finished.', 'safe-clone-kit' ) ),
+			'logs_cleared' => array( 'success', __( 'Logs cleared.', 'safe-clone-kit' ) ),
+			'secrets'      => array( 'success', __( 'Secrets cleared.', 'safe-clone-kit' ) ),
+			'mu_installed' => array( 'success', __( 'Must-use loader installed.', 'safe-clone-kit' ) ),
+			'mu_removed'   => array( 'success', __( 'Must-use loader removed.', 'safe-clone-kit' ) ),
+			'need_confirm' => array( 'error', __( 'Nothing was changed: please confirm first.', 'safe-clone-kit' ) ),
+			'error'        => array( 'error', __( 'Something went wrong.', 'safe-clone-kit' ) ),
 		);
 		if ( ! isset( $messages[ $code ] ) ) {
 			return;
@@ -472,9 +481,9 @@ class Admin {
 		echo '</form>';
 	}
 
-	/* ------------------------------------------------------------------ */
-	/* Actions                                                             */
-	/* ------------------------------------------------------------------ */
+	/*
+	 * ---- Actions ----
+	 */
 
 	/**
 	 * Check capability and nonce for an action.
